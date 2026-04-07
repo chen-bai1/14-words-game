@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日本旅行大作戦 - 第14課</title>
+<style>
+:root{--color-text-primary:#26215C;--color-text-secondary:#534AB7;--color-background-primary:#fff;--color-background-secondary:#CADCFC;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:sans-serif; background:#f4f7fe; color:var(--color-text-primary);}
+.gw{padding:1rem 0.5rem;max-width:700px;margin:0 auto;position:relative;min-height:100vh;}
+
+/* Start Screen */
+#start-screen{position:absolute;top:0;left:0;width:100%;height:100%;background:#f4f7fe;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;}
+.start-title{font-size:28px;font-weight:bold;margin-bottom:10px;color:#26215C;}
+.start-sub{font-size:14px;color:#534AB7;margin-bottom:2rem;}
+.name-input{padding:14px;font-size:16px;border:2px solid #CADCFC;border-radius:10px;margin-bottom:1.5rem;width:80%;max-width:300px;text-align:center;outline:none;}
+.name-input:focus{border-color:#7F77DD;}
+.btn-group{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+.start-btn{padding:14px 40px;background:#7F77DD;color:#fff;border:none;border-radius:12px;font-size:18px;cursor:pointer;font-weight:bold;box-shadow:0 4px 12px rgba(127,119,221,0.3);transition:transform 0.1s;}
+.start-btn:active{transform:scale(0.95);}
+.lb-btn{padding:14px 20px;background:#fff;color:#7F77DD;border:2px solid #7F77DD;border-radius:12px;font-size:16px;cursor:pointer;font-weight:bold;transition:transform 0.1s;}
+.lb-btn:active{transform:scale(0.95);}
+
+/* Leaderboard Modal */
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(38,33,92,0.6);z-index:200;justify-content:center;align-items:center;padding:1rem;}
+.modal-content{background:#fff;width:100%;max-width:400px;border-radius:16px;padding:24px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.2);}
+.modal-title{font-size:20px;font-weight:bold;color:#26215C;margin-bottom:16px;}
+.modal-list{max-height:50vh;overflow-y:auto;text-align:left;margin-bottom:20px;padding-right:8px;}
+.modal-list::-webkit-scrollbar{width:6px;}
+.modal-list::-webkit-scrollbar-thumb{background:#CADCFC;border-radius:3px;}
+.close-modal-btn{padding:12px 0;width:100%;background:#CADCFC;color:#26215C;border:none;border-radius:12px;font-size:16px;cursor:pointer;font-weight:bold;}
+
+/* Common UI */
+.top-bar{display:none;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px;}
+.stage-pill{font-size:12px;font-weight:bold;padding:5px 14px;border-radius:20px;background:#7F77DD;color:#fff;}
+.score-area{display:flex;align-items:center;gap:10px;}
+.score-num{font-size:15px;font-weight:bold;}
+.lives{display:flex;gap:3px;}
+.hrt{font-size:16px;transition:opacity .3s;}
+.hrt.lost{opacity:.2;}
+
+.stage-header{margin-bottom:.75rem;}
+.stage-title{font-size:20px;font-weight:bold;margin-bottom:4px;}
+.stage-desc{font-size:13px;color:var(--color-text-secondary);}
+
+.dots-row{display:flex;gap:5px;margin-bottom:1rem;flex-wrap:wrap;}
+.dot{width:9px;height:9px;border-radius:50%;background:#CADCFC;transition:background .25s;}
+.dot.done{background:#639922;}
+.dot.active{background:#185FA5;}
+.dot.bad{background:#A32D2D;}
+
+.timer-wrap{height:6px;border-radius:3px;background:#CADCFC;margin-bottom:1rem;overflow:hidden;}
+.timer-bar{height:100%;border-radius:3px;background:#639922;transition:width .1s linear,background .5s;}
+
+/* Q Box & Options */
+.q-box{border-radius:16px;padding:1.5rem;margin-bottom:1rem;text-align:center;border:2px solid #CADCFC;background:linear-gradient(135deg,#f0eeff 0%,#e8f4ff 100%);}
+.q-label{font-size:12px;color:#534AB7;font-weight:bold;margin-bottom:8px;}
+.q-main{font-size:32px;font-weight:bold;margin-bottom:4px;min-height:48px;}
+.q-sub{font-size:13px;color:#534AB7;min-height:18px;}
+
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:.75rem;}
+.opt{background:#fff;border:2px solid #CADCFC;border-radius:14px;padding:14px 10px;font-size:16px;color:#26215C;cursor:pointer;text-align:center;transition:transform .1s,background .15s,border-color .15s;font-weight:bold;}
+.opt:hover:not(:disabled){background:#f0eeff;transform:scale(1.02);}
+.opt.correct{background:#EAF3DE;border-color:#3B6D11;color:#27500A;}
+.opt.wrong{background:#FCEBEB;border-color:#A32D2D;color:#501313;}
+.opt:disabled{cursor:not-allowed;}
+
+.fb{min-height:30px;text-align:center;font-size:14px;font-weight:bold;margin-bottom:.6rem;}
+.fb.ok{color:#27500A;}
+.fb.err{color:#A32D2D;}
+.fb.timeout{color:#854F0B;}
+
+.reveal-card{background:#fff;border:2px solid #3B6D11;border-radius:14px;padding:12px;text-align:center;margin-bottom:.75rem;display:none;}
+.rev-kana{font-size:13px;color:#3B6D11;margin-bottom:4px;}
+.rev-word{font-size:28px;font-weight:bold;color:#27500A;}
+.rev-cn{font-size:13px;color:#534AB7;margin-top:4px;}
+
+.next-btn{display:block;width:100%;padding:12px;background:#7F77DD;color:#fff;border:none;border-radius:14px;font-size:16px;cursor:pointer;font-weight:bold;}
+.next-btn:disabled{background:#CADCFC;cursor:not-allowed;}
+
+/* Match */
+.match-area{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem;}
+.match-col{display:flex;flex-direction:column;gap:8px;}
+.mitem{padding:12px;border-radius:12px;border:2px solid #CADCFC;font-size:15px;cursor:pointer;background:#fff;font-weight:bold;text-align:center;}
+.mitem.sel{border-color:#185FA5;background:#E6F1FB;color:#0C447C;}
+.mitem.matched{border-color:#3B6D11;background:#EAF3DE;color:#27500A;cursor:default;}
+.mitem.merr{border-color:#A32D2D;background:#FCEBEB;color:#501313;}
+
+/* Loanword */
+.loan-prompt{border-radius:16px;padding:1.25rem;margin-bottom:.75rem;text-align:center;border:2px solid #F5C4B3;background:linear-gradient(135deg,#fff5f0 0%,#fff0e8 100%);}
+.loan-cn{font-size:14px;color:#993C1D;font-weight:bold;margin-bottom:6px;}
+.loan-type{font-size:12px;color:#993C1D;}
+.kana-pad{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:.75rem;}
+.kana-btn{padding:8px 12px;background:#fff;border:2px solid #F5C4B3;border-radius:10px;font-size:16px;cursor:pointer;color:#B85042;font-weight:bold;}
+.answer-display{min-height:48px;background:#fff;border:2px dashed #F5C4B3;border-radius:12px;padding:10px;text-align:center;font-size:24px;font-weight:bold;color:#B85042;letter-spacing:4px;margin-bottom:.75rem;}
+.loan-actions{display:flex;gap:8px;}
+.del-btn{padding:10px 16px;background:#fff;border:2px solid #F5C4B3;border-radius:10px;font-size:14px;cursor:pointer;color:#B85042;font-weight:bold;}
+.sub-btn{flex:1;padding:10px;background:#D85A30;color:#fff;border:none;border-radius:10px;font-size:16px;cursor:pointer;font-weight:bold;}
+
+/* Result & Leaderboard */
+.result-wrap{text-align:center;padding:2rem .5rem;}
+.res-emoji{font-size:56px;margin-bottom:.5rem;}
+.res-score{font-size:52px;font-weight:bold;}
+.lb-wrap{margin-top:1.5rem;background:#fff;border-radius:12px;padding:1rem;border:2px solid #CADCFC;}
+.lb-title{font-size:16px;color:#26215C;margin-bottom:10px;font-weight:bold;}
+.lb-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed #eee;font-size:15px;}
+.lb-row:last-child{border-bottom:none;}
+.lb-rank{font-weight:bold;width:30px;color:#7F77DD;}
+.lb-name{flex:1;text-align:left;}
+.lb-score{font-weight:bold;color:#3B6D11;}
+</style>
+</head>
+<body>
+
+<div class="gw">
+  <div id="start-screen">
+    <div class="start-title">✈️ 日本旅行大作戦</div>
+    <div class="start-sub">第14課 語彙チェックゲーム</div>
+    <input type="text" id="player-name" class="name-input" placeholder="あなたの名前を入力" autocomplete="off" />
+    <div class="btn-group">
+      <button class="start-btn" onclick="startGame()">スタート！</button>
+      <button class="lb-btn" onclick="openModal()">🏆 ランキング</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="lb-modal">
+    <div class="modal-content">
+      <div class="modal-title">🏆 総合リーダーボード</div>
+      <div class="modal-list" id="modal-lb-list">
+        </div>
+      <button class="close-modal-btn" onclick="closeModal()">閉じる</button>
+    </div>
+  </div>
+
+  <div class="top-bar" id="top-bar">
+    <span class="stage-pill" id="stage-pill">🎮 第14課</span>
+    <div class="score-area">
+      <span class="score-num" id="score-disp">0点</span>
+      <div class="lives" id="lives-disp"></div>
+    </div>
+  </div>
+  
+  <div id="game-area"></div>
+</div>
+
+<script>
+// Vocabulary Data with N4/N5 example sentences
+const VOCAB = [
+  {jp:"観光",rd:"かんこう",pos:"名・他サ",cn:"观光，旅游",loan:false,ex:"明日、大阪へ（　　）に行きます。"},
+  {jp:"ガイドブック",rd:"ガイドブック",pos:"名",cn:"旅游指南",loan:true,orig:"guide book",ex:"旅行の前に（　　）を買いました。"},
+  {jp:"お土産",rd:"おみやげ",pos:"名",cn:"礼物，特产",loan:false,ex:"友達に日本の（　　）を買います。"},
+  {jp:"向こう",rd:"むこう",pos:"名",cn:"前面，对面",loan:false,ex:"道の（　　）にコンビニがあります。"},
+  {jp:"つもり",rd:"つもり",pos:"名",cn:"打算，意图",loan:false,ex:"来年、日本へ留学する（　　）です。"},
+  {jp:"観光地",rd:"かんこうち",pos:"名",cn:"观光地",loan:false,ex:"京都は有名な（　　）がたくさんあります。"},
+  {jp:"スポット",rd:"スポット",pos:"名",cn:"地点，景点",loan:true,orig:"spot",ex:"ここは有名なデート（　　）です。"},
+  {jp:"韓国",rd:"かんこく",pos:"名",cn:"韩国",loan:false,ex:"キムさんは（　　）から来ました。"},
+  {jp:"タイ",rd:"タイ",pos:"名",cn:"泰国",loan:true,orig:"Thai",ex:"（　　）の料理は少し辛いです。"},
+  {jp:"苦労",rd:"くろう",pos:"名・形動",cn:"辛苦，辛劳",loan:false,ex:"言葉がわからなくて、（　　）しました。"},
+  {jp:"道頓堀",rd:"どうとんぼり",pos:"名",cn:"道顿堀",loan:false,ex:"大阪の（　　）でたこ焼きを食べました。"},
+  {jp:"消費税",rd:"しょうひぜい",pos:"名",cn:"消费税",loan:false,ex:"日本では（　　）は10％です。"},
+  {jp:"なるべく",rd:"なるべく",pos:"副",cn:"尽可能",loan:false,ex:"明日は（　　）早く来てください。"},
+  {jp:"そろそろ",rd:"そろそろ",pos:"副",cn:"快要，不久",loan:false,ex:"（　　）時間がありませんから、急ぎましょう。"},
+  {jp:"触る",rd:"さわる",pos:"他五",cn:"接触，触碰",loan:false,ex:"展示品に（　　）な。"},
+  {jp:"年玉",rd:"としだま",pos:"名",cn:"压岁钱",loan:false,ex:"お正月に子供に（　　）をあげます。"},
+  {jp:"不足",rd:"ふそく",pos:"名・形動",cn:"不足",loan:false,ex:"最近、運動（　　）です。"},
+  {jp:"ゴールデンウィーク",rd:"ゴールデンウィーク",pos:"名",cn:"黄金周",loan:true,orig:"golden week",ex:"（　　）に家族とアメリカへ旅行します。"},
+  {jp:"喧嘩",rd:"けんか",pos:"名・自サ",cn:"吵架",loan:false,ex:"弟と（　　）しました。"},
+  {jp:"今月末",rd:"こんげつまつ",pos:"名",cn:"本月末",loan:false,ex:"（　　）に日本語のテストがあります。"},
+  {jp:"完成",rd:"かんせい",pos:"名・自他サ",cn:"完成",loan:false,ex:"新しいビルがもうすぐ（　　）します。"},
+  {jp:"不便",rd:"ふべん",pos:"名・形動",cn:"不便",loan:false,ex:"この町は地下鉄がなくて（　　）です。"},
+  {jp:"クレジットカード",rd:"クレジットカード",pos:"名",cn:"信用卡",loan:true,orig:"credit card",ex:"（　　）で払ってもいいですか。"},
+  {jp:"スケジュール",rd:"スケジュール",pos:"名",cn:"日程安排",loan:true,orig:"schedule",ex:"旅行の（　　）を立てます。"},
+];
+
+let playerName = "名無し";
+let G = {stage:1,score:0,lives:3,q:0,dot:[],stageScores:[0,0,0,0],answered:false,wrongAnswers:[[],[],[],[]]};
+// wrongAnswers[0]=s1, [1]=s2, [2]=s3, [3]=s4
+let s1Questions=[], s2Left=[], s2Right=[], s2MatchDone=0, s2Sel={L:null,R:null};
+let s3Questions=[];
+let s4List=[], s4idx=0, s4ans="";
+let timerRAF=null, timerStart=0, timerDur=6000;
+
+function shuffle(a){let r=[...a];for(let i=r.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+
+// TTS Audio
+function playAudio(text) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ja-JP';
+    u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+// Modal Leaderboard Logic
+function openModal() {
+  const lbList = document.getElementById('modal-lb-list');
+  let lb = JSON.parse(localStorage.getItem('jp_game_leaderboard') || '[]');
+  
+  if (lb.length === 0) {
+    lbList.innerHTML = '<div style="text-align:center; padding:20px; color:#534AB7;">まだ記録がありません。最初の挑戦者になろう！</div>';
+  } else {
+    // Sort highest score first
+    lb.sort((a,b) => b.score - a.score);
+    let html = '';
+    lb.forEach((p, i) => {
+      // Highlight top 3
+      let medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : `<span style="display:inline-block;width:1.5em;text-align:center;">${i+1}</span>`;
+      html += `<div class="lb-row"><span class="lb-rank">${medal}</span><span class="lb-name">${p.name}</span><span class="lb-score">${p.score}点</span></div>`;
+    });
+    lbList.innerHTML = html;
+  }
+  document.getElementById('lb-modal').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('lb-modal').style.display = 'none';
+}
+
+function startGame() {
+  const nameInput = document.getElementById('player-name').value.trim();
+  if(nameInput) playerName = nameInput;
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('top-bar').style.display = 'flex';
+  initS1();
+}
+
+function updateUI(){
+  document.getElementById('score-disp').textContent=G.score+'点';
+  const ld=document.getElementById('lives-disp');
+  ld.innerHTML='';
+  for(let i=0;i<3;i++){const h=document.createElement('span');h.className='hrt'+(i>=G.lives?' lost':'');h.textContent='❤';ld.appendChild(h);}
+  const labels=['🔤 読み方','🔗 連連看','📝 穴埋め','✍️ 外来語'];
+  document.getElementById('stage-pill').textContent=labels[G.stage-1]||'🏆 終了';
+}
+
+function renderDots(n){
+  const pr=document.getElementById('prog-row');if(!pr)return;
+  pr.innerHTML='';
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div');
+    const idxCheck = G.stage===1||G.stage===3 ? G.q : (G.stage===4 ? s4idx : s2MatchDone);
+    d.className='dot'+(G.dot[i]==='ok'?' done':G.dot[i]==='bad'?' bad':i===idxCheck?' active':'');
+    pr.appendChild(d);
+  }
+}
+
+// --- STAGE 1: Reading & Meaning ---
+// Phonetic distractors for each vocab item (清音⇔濁音, 長音追加/脱落, 促音追加/脱落)
+const DISTRACTORS = {
+  "かんこう":   ["かんごう","かこう","かんこ"],
+  "おみやげ":   ["おびやげ","おみやけ","おみかげ"],
+  "むこう":     ["むごう","むこ","ぶこう"],
+  "つもり":     ["づもり","つぼり","つもれ"],
+  "かんこうち": ["かんごうち","かんこち","かんごち"],
+  "かんこく":   ["かんごく","かんこっく","かんこく"],
+  "くろう":     ["ぐろう","くろ","くどう"],
+  "どうとんぼり":["とうとんぼり","どとんぼり","どうどんぼり"],
+  "しょうひぜい":["しょひぜい","しょうびぜい","しょうひせい"],
+  "なるべく":   ["なるべぐ","なるへく","なるべっく"],
+  "そろそろ":   ["そろぞろ","ぞろぞろ","そろそら"],
+  "さわる":     ["ざわる","さばる","さわら"],
+  "としだま":   ["としたま","とじだま","とっしだま"],
+  "ふそく":     ["ふぞく","ぶそく","ふそっく"],
+  "けんか":     ["げんか","けんが","けんかい"],
+  "こんげつまつ":["こんけつまつ","こんげつまっ","こんげつまず"],
+  "かんせい":   ["かんぜい","がんせい","かせい"],
+  "ふべん":     ["ふへん","ぶべん","ぷべん"],
+  "ガイドブック":["ガイトブック","ガイドブク","カイドブック"],
+  "スポット":   ["スボット","スポト","ズポット"],
+  "タイ":       ["ダイ","タイー","テイ"],
+  "ゴールデンウィーク":["ゴルデンウィーク","コールデンウィーク","ゴールデンウィク"],
+  "クレジットカード":["クレジトカード","グレジットカード","クレジットカト"],
+  "スケジュール":["スケジュル","スゲジュール","スケジール"],
+};
+
+function initS1(){
+  G.stage=1;
+  const pool=shuffle(VOCAB).slice(0,8);
+  s1Questions=pool.map(v=>{
+    let distractors = DISTRACTORS[v.rd];
+    let opts;
+    if(distractors){
+      opts = shuffle([v.rd, ...distractors]);
+    } else {
+      let others = shuffle(VOCAB.filter(x=>x.rd!==v.rd)).slice(0,3);
+      opts = shuffle([v.rd, ...others.map(x=>x.rd)]);
+    }
+    return{v,opts};
+  });
+  G.q=0; G.dot=new Array(8).fill('');
+  updateUI(); renderS1();
+}
+
+function renderS1(){
+  cancelTimer(); G.answered=false;
+  const {v,opts}=s1Questions[G.q];
+  const isPureKanji = /^[\u4E00-\u9FFF]+$/.test(v.jp);
+  const prompt = isPureKanji ? v.jp : v.cn;
+  const promptLabel = isPureKanji ? '这个词怎么读？' : '这个意思怎么说（读音）？';
+
+  document.getElementById('game-area').innerHTML=`
+    <div class="stage-header">
+      <div class="stage-title">🔤 第一关：读み方チャレンジ</div>
+      <div class="stage-desc">选出正确读音</div>
+    </div>
+    <div class="dots-row" id="prog-row"></div>
+    <div class="timer-wrap"><div class="timer-bar" id="tbar" style="width:100%"></div></div>
+    <div class="q-box">
+      <div class="q-label">${promptLabel}</div>
+      <div class="q-main">${prompt}</div>
+      <div class="q-sub">[${v.pos}]</div>
+    </div>
+    <div class="reveal-card" id="rev-card">
+      <div class="rev-kana" id="rev-kana"></div>
+      <div class="rev-word" id="rev-word"></div>
+      <div class="rev-cn" id="rev-cn"></div>
+    </div>
+    <div class="opts-grid" id="opts-grid"></div>
+    <div class="fb" id="fb"></div>
+    <button class="next-btn" id="next-btn" disabled onclick="s1Next()">次へ →</button>
+  `;
+  renderDots(8);
+  
+  const og=document.getElementById('opts-grid');
+  opts.forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt'; b.textContent=o;
+    b.onclick=()=>s1Check(o,v.rd,v,b);
+    og.appendChild(b);
+  });
+  startTimer(()=>timeOutS1(v));
+}
+
+function startTimer(onTimeout){
+  timerStart=performance.now();
+  function tick(){
+    const elapsed=performance.now()-timerStart;
+    const pct=Math.max(0,1-elapsed/timerDur);
+    const tb=document.getElementById('tbar');
+    if(!tb)return;
+    tb.style.width=(pct*100)+'%';
+    tb.style.background=pct>.5?'#639922':pct>.25?'#BA7517':'#A32D2D';
+    if(pct<=0){onTimeout();return;}
+    timerRAF=requestAnimationFrame(tick);
+  }
+  timerRAF=requestAnimationFrame(tick);
+}
+function cancelTimer(){if(timerRAF)cancelAnimationFrame(timerRAF);}
+
+function s1Check(chosen,correct,v,btn){
+  if(G.answered)return;
+  cancelTimer(); G.answered=true;
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  
+  if(chosen===correct){
+    btn.classList.add('correct');
+    G.score+=10; G.stageScores[0]+=10; G.dot[G.q]='ok';
+    document.getElementById('fb').className='fb ok';
+    document.getElementById('fb').textContent='正解！＋10点 ✓';
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.opt').forEach(b=>{if(b.textContent===correct)b.classList.add('correct');});
+    G.lives--; G.dot[G.q]='bad';
+    document.getElementById('fb').className='fb err';
+    document.getElementById('fb').textContent='惜しい！正解は「'+v.rd+'」';
+    G.wrongAnswers[0].push({jp:v.jp,rd:v.rd,cn:v.cn,chosen});
+  }
+  playAudio(v.jp);
+  showReveal(v); updateUI(); renderDots(8);
+  document.getElementById('next-btn').disabled=false;
+}
+
+function timeOutS1(v){
+  cancelTimer(); G.answered=true;
+  G.dot[G.q]='bad'; G.lives--; updateUI(); renderDots(8);
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  showReveal(v);
+  G.wrongAnswers[0].push({jp:v.jp,rd:v.rd,cn:v.cn,chosen:'（時間切れ）'});
+  document.getElementById('fb').className='fb timeout';
+  document.getElementById('fb').textContent='⏰ 時間切れ！正解は「'+v.jp+'」';
+  playAudio(v.jp);
+  document.getElementById('next-btn').disabled=false;
+}
+
+function showReveal(v){
+  const rc=document.getElementById('rev-card');
+  rc.style.display='block';
+  document.getElementById('rev-kana').textContent=v.rd;
+  document.getElementById('rev-word').textContent=v.jp;
+  document.getElementById('rev-cn').textContent=v.cn;
+}
+
+function s1Next(){
+  G.q++;
+  if(G.q>=8||G.lives<=0) initS2();
+  else renderS1();
+}
+
+// --- STAGE 2: MATCH ---
+function initS2(){
+  G.stage=2;
+  G.lives=3;   // ⭐关键：第二关重置生命
+  cancelTimer();
+  const pool=shuffle(VOCAB.filter(v=>!v.loan)).slice(0,6);
+  s2Left=shuffle([...pool]);
+  s2Right=shuffle([...pool]);
+  s2MatchDone=0;
+  s2Sel={L:null,R:null};
+  G.dot=new Array(6).fill('');
+  updateUI();
+  renderS2();
+}
+
+function renderS2(){
+  document.getElementById('game-area').innerHTML=`
+    <div class="stage-header">
+      <div class="stage-title">🔗 第二关：連連看</div>
+      <div class="stage-desc">假名与中文意思连线</div>
+    </div>
+    <div class="dots-row" id="prog-row"></div>
+    <div class="match-area">
+      <div class="match-col" id="ml"></div>
+      <div class="match-col" id="mr"></div>
+    </div>
+    <div class="fb" id="fb"></div>
+  `;
+  renderDots(6);
+  s2Left.forEach((v,i)=>{
+    const d=document.createElement('div');d.className='mitem';d.id='ml-'+i;d.textContent=v.rd;
+    d.onclick=()=>s2Sel2('L',i,v);
+    document.getElementById('ml').appendChild(d);
+  });
+  s2Right.forEach((v,i)=>{
+    const d=document.createElement('div');d.className='mitem';d.id='mr-'+i;d.textContent=v.cn;
+    d.onclick=()=>s2Sel2('R',i,v);
+    document.getElementById('mr').appendChild(d);
+  });
+}
+
+function s2Sel2(side,idx,v){
+  const el=document.getElementById((side==='L'?'ml':'mr')+'-'+idx);
+  if(el.classList.contains('matched'))return;
+  if(s2Sel[side]!==null){
+    const old=document.getElementById((side==='L'?'ml':'mr')+'-'+s2Sel[side].idx);
+    if(old)old.classList.remove('sel');
+  }
+  s2Sel[side]={idx,v}; el.classList.add('sel');
+  
+  if(s2Sel.L!==null&&s2Sel.R!==null){
+    const lv=s2Sel.L.v, rv=s2Sel.R.v;
+    if(lv.jp===rv.jp){
+      document.getElementById('ml-'+s2Sel.L.idx).classList.replace('sel','matched');
+      document.getElementById('mr-'+s2Sel.R.idx).classList.replace('sel','matched');
+      G.score+=10; G.stageScores[1]+=10; s2MatchDone++; G.dot[s2MatchDone-1]='ok';
+      document.getElementById('fb').className='fb ok'; document.getElementById('fb').textContent='正解！✓';
+      playAudio(lv.jp);
+      updateUI(); renderDots(6);
+      if(s2MatchDone>=6) setTimeout(initS3,1000);
+    } else {
+      ['ml-'+s2Sel.L.idx,'mr-'+s2Sel.R.idx].forEach(id=>{const e=document.getElementById(id);e.classList.remove('sel');e.classList.add('merr');});
+      G.lives--; document.getElementById('fb').className='fb err'; document.getElementById('fb').textContent='もう一度！';
+      G.wrongAnswers[1].push({jp:lv.jp,rd:lv.rd,cn:lv.cn,chosen:rv.cn});
+      updateUI();
+      if(G.lives<=0) setTimeout(initS3,1000);
+      else setTimeout(()=>{['ml-'+s2Sel.L.idx,'mr-'+s2Sel.R.idx].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('merr');});},600);
+    }
+    s2Sel={L:null,R:null};
+  }
+}
+
+// --- STAGE 3: N4-N5 FILL IN THE BLANK ---
+function initS3(){
+  G.stage=3;
+  G.lives=3;   // ⭐关键：重置生命
+  const pool=shuffle(VOCAB).slice(0,6);
+  s3Questions = pool.map(v => {
+    let others = shuffle(VOCAB.filter(x => x.jp !== v.jp)).slice(0,3);
+    return { v, opts: shuffle([v.jp, ...others.map(x=>x.jp)]) };
+  });
+  G.q = 0;
+  G.dot = new Array(6).fill('');
+  updateUI();
+  renderS3();
+}
+
+function renderS3(){
+  cancelTimer(); G.answered=false;
+  const {v,opts} = s3Questions[G.q];
+  
+  document.getElementById('game-area').innerHTML=`
+    <div class="stage-header">
+      <div class="stage-title">📝 第三关：文法穴埋め</div>
+      <div class="stage-desc">完成句子 (N4-N5级别)</div>
+    </div>
+    <div class="dots-row" id="prog-row"></div>
+    <div class="q-box" style="padding: 2rem 1rem;">
+      <div class="q-main" style="font-size:24px; line-height:1.5;">${v.ex}</div>
+    </div>
+    <div class="opts-grid" id="opts-grid"></div>
+    <div class="fb" id="fb"></div>
+    <button class="next-btn" id="next-btn" disabled onclick="s3Next()">次へ →</button>
+  `;
+  renderDots(6);
+  
+  const og=document.getElementById('opts-grid');
+  opts.forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt'; b.textContent=o;
+    b.onclick=()=>s3Check(o,v.jp,v,b);
+    og.appendChild(b);
+  });
+}
+
+function s3Check(chosen,correct,v,btn){
+  if(G.answered)return;
+  cancelTimer(); G.answered=true;
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  
+  if(chosen===correct){
+    btn.classList.add('correct');
+    G.score+=15; G.stageScores[2]+=15; G.dot[G.q]='ok';
+    document.getElementById('fb').className='fb ok'; document.getElementById('fb').textContent='正解！＋15点 ✓';
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.opt').forEach(b=>{if(b.textContent===correct)b.classList.add('correct');});
+    G.lives--; G.dot[G.q]='bad';
+    document.getElementById('fb').className='fb err'; document.getElementById('fb').textContent='残念！正解は「'+v.jp+'」';
+    G.wrongAnswers[2].push({jp:v.jp,rd:v.rd,cn:v.cn,chosen});
+  }
+  playAudio(v.jp);
+  updateUI(); renderDots(6);
+  document.getElementById('next-btn').disabled=false;
+}
+
+function timeOutS3(v){
+  cancelTimer(); G.answered=true;
+  G.dot[G.q]='bad'; G.lives--; updateUI(); renderDots(6);
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  document.querySelectorAll('.opt').forEach(b=>{if(b.textContent===v.jp)b.classList.add('correct');});
+  G.wrongAnswers[2].push({jp:v.jp,rd:v.rd,cn:v.cn,chosen:'（時間切れ）'});
+  document.getElementById('fb').className='fb timeout'; document.getElementById('fb').textContent='⏰ 時間切れ！正解は「'+v.jp+'」';
+  playAudio(v.jp);
+  document.getElementById('next-btn').disabled=false;
+}
+
+function s3Next(){
+  G.q++;
+  if(G.q>=6||G.lives<=0) initS4();
+  else renderS3();
+}
+
+// --- STAGE 4: LOANWORDS ---
+function initS4(){
+  G.stage=4;
+  G.lives=3;   // ⭐关键：重置生命
+  const loanWords = VOCAB.filter(v=>v.loan);
+  s4List=shuffle(loanWords);
+  s4idx=0;
+  s4ans='';
+  G.dot=new Array(s4List.length).fill('');
+  updateUI();
+  renderS4();
+}
+
+function renderS4(){
+  if(s4idx>=s4List.length){showResult();return;}
+  const v=s4List[s4idx];
+  s4ans='';
+  const blanks=v.rd.split('').map(()=>'＿').join('');
+  document.getElementById('game-area').innerHTML=`
+    <div class="stage-header">
+      <div class="stage-title">✍️ 第四关：外来語スペル</div>
+      <div class="stage-desc">拼写本课全部外来语</div>
+    </div>
+    <div class="dots-row" id="prog-row"></div>
+    <div class="loan-prompt">
+      <div class="loan-cn">${v.cn}</div>
+      <div class="loan-type">原語：${v.orig}</div>
+    </div>
+    <div class="answer-display" id="ans-disp">${blanks}</div>
+    <div class="fb" id="fb"></div>
+    <div class="kana-pad" id="kpad"></div>
+    <div class="loan-actions">
+      <button class="del-btn" onclick="s4Del()">← 削除</button>
+      <button class="sub-btn" onclick="s4Submit()">確認 ✓</button>
+    </div>
+  `;
+  renderDots(s4List.length);
+  buildKpad(v.rd);
+}
+
+function buildKpad(answer){
+  const needed=[...new Set(answer.split(''))];
+  const others=['ア','イ','ウ','エ','オ','カ','キ','ク','ケ','コ','サ','シ','ス','セ','ソ','タ','チ','ツ','テ','ト','ナ','ニ','ヌ','ネ','ノ','ハ','ヒ','フ','ヘ','ホ','マ','ミ','ム','メ','モ','ヤ','ユ','ヨ','ラ','リ','ル','レ','ロ','ワ','ン','ッ','ー','ガ','ギ','グ','ゲ','ゴ','ザ','ジ','ズ','ゼ','ゾ','ダ','デ','ド','バ','ビ','ブ','ベ','ボ','パ','ピ','プ','ペ','ポ','ァ','ィ','ゥ','ェ','ォ','ャ','ュ','ョ'];
+  const extras=shuffle(others.filter(c=>!needed.includes(c))).slice(0,10);
+  const all=shuffle([...needed,...extras]);
+  const kp=document.getElementById('kpad');
+  all.forEach(k=>{
+    const b=document.createElement('button');b.className='kana-btn';b.textContent=k;
+    b.onclick=()=>s4Type(k,answer.length);
+    kp.appendChild(b);
+  });
+}
+
+function s4Type(k,maxLen){
+  if(s4ans.length>=maxLen)return;
+  s4ans+=k;
+  updateAnsDisp(s4List[s4idx].rd.length);
+}
+
+function updateAnsDisp(maxLen){
+  const d=document.getElementById('ans-disp');if(!d)return;
+  let disp=s4ans;
+  for(let i=s4ans.length;i<maxLen;i++)disp+='＿';
+  d.textContent=disp;
+}
+
+function s4Del(){
+  if(!s4ans.length)return;
+  s4ans=s4ans.slice(0,-1);
+  updateAnsDisp(s4List[s4idx].rd.length);
+}
+
+function s4Submit(){
+  const v=s4List[s4idx];
+  if(!s4ans)return;
+  const fb=document.getElementById('fb');
+  if(s4ans===v.rd){
+    fb.textContent='正解！＋15点 ✓'; fb.className='fb ok';
+    G.score+=15; G.stageScores[3]+=15; G.dot[s4idx]='ok';
+  } else {
+    fb.textContent='正解は「'+v.rd+'」'; fb.className='fb err';
+    G.lives--; G.dot[s4idx]='bad';
+    G.wrongAnswers[3].push({jp:v.jp,rd:v.rd,cn:v.cn,chosen:s4ans});
+  }
+  playAudio(v.jp);
+  updateUI(); renderDots(s4List.length);
+  setTimeout(()=>{
+    s4idx++;
+    if(s4idx>=s4List.length||G.lives<=0) showResult();
+    else renderS4();
+  }, 1500);
+}
+
+// --- RESULT & LEADERBOARD (End Screen) ---
+function showResult(){
+  cancelTimer();
+  const total = 8*10 + 6*10 + 6*15 + s4List.length*15;
+  const pct=Math.round(G.score/total*100);
+  let emoji='🎉',msg='';
+  if(pct>=90){emoji='🏆';msg='完璧！素晴らしい！';}
+  else if(pct>=70){emoji='🌟';msg='よくできました！';}
+  else if(pct>=50){emoji='👍';msg='なかなかいいですね！';}
+  else{emoji='📚';msg='もう一度挑戦しよう！';}
+  
+  // Save to Leaderboard
+  let lb = JSON.parse(localStorage.getItem('jp_game_leaderboard') || '[]');
+  lb.push({name: playerName, score: G.score, date: new Date().toLocaleDateString()});
+  lb.sort((a,b) => b.score - a.score);
+  localStorage.setItem('jp_game_leaderboard', JSON.stringify(lb));
+  
+  let lbHTML = '';
+  lb.slice(0, 5).forEach((p, i) => {
+    let medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : `<span style="display:inline-block;width:1.5em;text-align:center;">${i+1}</span>`;
+    lbHTML += `<div class="lb-row"><span class="lb-rank">${medal}</span><span class="lb-name">${p.name}</span><span class="lb-score">${p.score}点</span></div>`;
+  });
+
+  // Stage score breakdown
+  const stageMax = [8*10, 6*10, 6*15, s4List.length*15];
+  const stageNames = ['🔤 第一关：读み方','🔗 第二关：連連看','📝 第三关：穴埋め','✍️ 第四关：外来語'];
+  let stageHTML = '';
+  for(let i=0;i<4;i++){
+    const sp = stageMax[i]>0 ? Math.round(G.stageScores[i]/stageMax[i]*100) : 0;
+    const barColor = sp>=80?'#3B6D11':sp>=50?'#BA7517':'#A32D2D';
+    stageHTML += `
+      <div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:bold;margin-bottom:4px;">
+          <span>${stageNames[i]}</span>
+          <span style="color:${barColor}">${G.stageScores[i]} / ${stageMax[i]}点 (${sp}%)</span>
+        </div>
+        <div style="height:8px;border-radius:4px;background:#CADCFC;overflow:hidden;">
+          <div style="height:100%;border-radius:4px;background:${barColor};width:${sp}%;transition:width 0.8s;"></div>
+        </div>
+      </div>`;
+  }
+
+  // Wrong answers review
+  const stageLabels = ['第一关','第二关','第三关','第四关'];
+  let wrongHTML = '';
+  let hasWrong = false;
+  for(let i=0;i<4;i++){
+    const wa = G.wrongAnswers[i];
+    if(!wa || wa.length===0) continue;
+    hasWrong = true;
+    wrongHTML += `<div style="font-size:13px;font-weight:bold;color:#534AB7;margin:12px 0 6px;">${stageLabels[i]} — 错误题目</div>`;
+    wa.forEach(w=>{
+      wrongHTML += `
+        <div style="background:#FFF5F5;border:1px solid #F5C4C4;border-radius:10px;padding:10px 12px;margin-bottom:8px;text-align:left;">
+          <div style="font-size:15px;font-weight:bold;color:#26215C;">${w.jp} <span style="font-size:13px;color:#534AB7;">【${w.rd}】</span> <span style="font-size:12px;color:#7F77DD;">${w.cn}</span></div>
+          ${w.chosen&&w.chosen!==w.rd&&w.chosen!==w.jp?`<div style="font-size:12px;color:#A32D2D;margin-top:3px;">你的答案：${w.chosen}</div>`:''}
+          <div style="font-size:12px;color:#3B6D11;margin-top:2px;">✓ 正解：${i===0?w.rd:i===3?w.rd:w.jp} （${w.cn}）</div>
+        </div>`;
+    });
+  }
+
+  document.getElementById('game-area').innerHTML=`
+    <div class="result-wrap">
+      <div class="res-emoji">${emoji}</div>
+      <div class="res-score">${G.score}<span style="font-size:20px;color:var(--color-text-secondary)">点</span></div>
+      <div style="font-size:14px;color:var(--color-text-secondary);margin-bottom:.75rem;">満点 ${total}点中 · 正答率 ${pct}%</div>
+      <div style="font-size:17px;font-weight:bold;margin-bottom:1.25rem;">${msg}</div>
+      
+      <div style="background:#fff;border-radius:12px;padding:1rem;border:2px solid #CADCFC;margin-bottom:1.25rem;text-align:left;">
+        <div class="lb-title" style="margin-bottom:12px;">📊 各关得分详情</div>
+        ${stageHTML}
+      </div>
+
+      ${hasWrong ? `
+      <div style="background:#fff;border-radius:12px;padding:1rem;border:2px solid #F5C4C4;margin-bottom:1.25rem;text-align:left;">
+        <div class="lb-title" style="margin-bottom:4px;">📋 错题回顾</div>
+        ${wrongHTML}
+      </div>` : `
+      <div style="background:#EAF3DE;border-radius:12px;padding:1rem;border:2px solid #3B6D11;margin-bottom:1.25rem;">
+        <div style="font-size:15px;font-weight:bold;color:#27500A;">🎊 全题正解！完璧な成績です！</div>
+      </div>`}
+      
+      <div class="lb-wrap">
+        <div class="lb-title">🏅 リーダーボード (Top 5)</div>
+        ${lbHTML}
+        <div style="margin-top:10px;"><button onclick="openModal()" style="background:none;border:none;color:#7F77DD;text-decoration:underline;cursor:pointer;font-weight:bold;">すべてのランキングを見る</button></div>
+      </div>
+      
+      <div style="margin:1.5rem 0;font-size:15px;font-weight:bold;">残りライフ：${'❤'.repeat(Math.max(0,G.lives))}${'♡'.repeat(Math.max(0,3-G.lives))}</div>
+      <button class="next-btn" onclick="location.reload()">タイトルへ戻る ↺</button>
+    </div>
+  `;
+  document.getElementById('stage-pill').textContent='🏆 ゲーム終了';
+}
+</script>
+</body>
+</html>
